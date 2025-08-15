@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>屁眼出拳</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <style>
+        :root {
+            --bg-color: #f5f5f5;
+            --text-color: #333;
+            --card-bg: #fff;
+            --card-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --primary-color: #42b983;
+            --secondary-color: #35495e;
+            --result-win: #4caf50;
+            --result-lose: #f44336;
+            --result-draw: #ff9800;
+            --choice-border: #ddd;
+        }
+
+        .dark-mode {
+            --bg-color: #1a1a1a;
+            --text-color: #f0f0f0;
+            --card-bg: #2d2d2d;
+            --card-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            --primary-color: #42b983;
+            --secondary-color: #4d9ccc;
+            --choice-border: #444;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: var(--card-shadow);
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-top: 0;
+        }
+
+        .choices {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .choice {
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 0;
+            border: 2px solid var(--choice-border);
+            border-radius: 10px;
+            padding: 10px;
+            width: 120px;
+        }
+
+        .choice:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .choice.selected {
+            border-color: var(--primary-color);
+            background-color: rgba(66, 185, 131, 0.1);
+        }
+
+        .choice img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+        }
+
+        .choice p {
+            margin: 10px 0 0;
+            font-weight: bold;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #3aa876;
+        }
+
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .dark-mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Modal 樣式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+        }
+
+        .modal-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .choices-display {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .choice-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .choice-display img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        .vs-text {
+            font-size: 20px;
+            font-weight: bold;
+            align-self: center;
+            color: var(--secondary-color);
+        }
+
+        .result-text {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        .win {
+            color: var(--result-win);
+        }
+
+        .lose {
+            color: var(--result-lose);
+        }
+
+        .draw {
+            color: var(--result-draw);
+        }
+
+        .modal-close {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .choices {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .choice {
+                width: 100%;
+                max-width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <button class="dark-mode-toggle" @click="toggleDarkMode">
+            {{ darkMode ? '淺色模式' : '深色模式' }}
+        </button>
+        
+        <div class="container">
+            <div class="game-card">
+                <h1>ASA 攤位小遊戲</h1>
+                
+
+
+
+                <div class="choices">
+                    
+                    <div class="choice" 
+                         :class="{ selected: playerChoice === 'scissors' }" 
+                         @click="makeChoice('scissors')">
+                        <img src="scissors.png" alt="剪刀">
+                        <p>剪刀</p>
+                    </div>
+
+                    <div class="choice" 
+                         :class="{ selected: playerChoice === 'rock' }" 
+                         @click="makeChoice('rock')">
+                        <img src="stone.png" alt="石頭">
+                        <p>石頭</p>
+                    </div>
+                    
+                    <div class="choice" 
+                         :class="{ selected: playerChoice === 'paper' }" 
+                         @click="makeChoice('paper')">
+                        <img src="papper.png" alt="布">
+                        <p>布</p>
+                    </div>
+                    
+                </div>
+                
+                <button @click="playGame" :disabled="!playerChoice">屁眼出拳!</button>
+            </div>
+        </div>
+
+        <!-- 結果 Modal -->
+        <div class="modal-overlay" :class="{ active: showModal }" @click.self="closeModal">
+            <div class="modal">
+                <h2 class="modal-title">比賽結果</h2>
+                <div class="modal-content">
+                    <div class="choices-display">
+                        <div class="choice-display">
+                            <img :src="getPlayerChoiceImage" :alt="playerChoiceText">
+                            <p>你的選擇</p>
+                        </div>
+                        <div class="vs-text">VS</div>
+                        <div class="choice-display">
+                            <img :src="getComputerChoiceImage" :alt="computerChoiceText">
+                            <p>電腦選擇</p>
+                        </div>
+                    </div>
+                    <div class="result-text" :class="resultClass">
+                        {{ resultText }}
+                    </div>
+                    <button class="modal-close" @click="closeModal">關閉屁眼</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                playerChoice: null,
+                computerChoice: null,
+                showModal: false,
+                darkMode: false,
+                choices: [
+                    { id: 'rock', name: '石頭', image: 'stone.png' },
+                    { id: 'paper', name: '布', image: 'papper.png' },
+                    { id: 'scissors', name: '剪刀', image: 'scissors.png' }
+                ],
+                result: null // 'win', 'lose', 'draw'
+            },
+            computed: {
+                playerChoiceText() {
+                    if (!this.playerChoice) return '';
+                    return this.choices.find(c => c.id === this.playerChoice).name;
+                },
+                computerChoiceText() {
+                    if (!this.computerChoice) return '';
+                    return this.choices.find(c => c.id === this.computerChoice).name;
+                },
+                getPlayerChoiceImage() {
+                    if (!this.playerChoice) return '';
+                    return this.choices.find(c => c.id === this.playerChoice).image;
+                },
+                getComputerChoiceImage() {
+                    if (!this.computerChoice) return '';
+                    return this.choices.find(c => c.id === this.computerChoice).image;
+                },
+                resultText() {
+                    if (this.result === 'win') return '你贏了!';
+                    if (this.result === 'lose') return '你輸了!';
+                    if (this.result === 'draw') return '平手!';
+                    return '';
+                },
+                resultClass() {
+                    if (this.result === 'win') return 'win';
+                    if (this.result === 'lose') return 'lose';
+                    if (this.result === 'draw') return 'draw';
+                    return '';
+                }
+            },
+            methods: {
+                makeChoice(choice) {
+                    this.playerChoice = choice;
+                    this.showModal = false;
+                },
+                playGame() {
+                    if (!this.playerChoice) return;
+                    
+                    // 電腦隨機選擇
+                    const choices = ['rock', 'paper', 'scissors'];
+                    this.computerChoice = choices[Math.floor(Math.random() * choices.length)];
+                    
+                    // 判斷勝負
+                    this.determineWinner();
+                    
+                    // 顯示結果 modal
+                    this.showModal = true;
+                },
+                determineWinner() {
+                    if (this.playerChoice === this.computerChoice) {
+                        this.result = 'draw';
+                        return;
+                    }
+                    
+                    if (
+                        (this.playerChoice === 'rock' && this.computerChoice === 'scissors') ||
+                        (this.playerChoice === 'paper' && this.computerChoice === 'rock') ||
+                        (this.playerChoice === 'scissors' && this.computerChoice === 'paper')
+                    ) {
+                        this.result = 'win';
+                    } else {
+                        this.result = 'lose';
+                    }
+                },
+                closeModal() {
+                    this.showModal = false;
+                },
+                toggleDarkMode() {
+                    this.darkMode = !this.darkMode;
+                    if (this.darkMode) {
+                        document.body.classList.add('dark-mode');
+                    } else {
+                        document.body.classList.remove('dark-mode');
+                    }
+                    
+                    // 保存用戶偏好到localStorage
+                    localStorage.setItem('darkMode', this.darkMode);
+                },
+                checkDarkModePreference() {
+                    // 檢查localStorage中的用戶偏好
+                    const savedMode = localStorage.getItem('darkMode');
+                    if (savedMode !== null) {
+                        this.darkMode = savedMode === 'true';
+                        if (this.darkMode) {
+                            document.body.classList.add('dark-mode');
+                        }
+                    }
+                    
+                    // 檢查系統偏好
+                    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    if (savedMode === null && prefersDark) {
+                        this.darkMode = true;
+                        document.body.classList.add('dark-mode');
+                    }
+                }
+            },
+            mounted() {
+                this.checkDarkModePreference();
+                
+                // 監聽系統顏色模式變化
+                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+                    if (localStorage.getItem('darkMode') === null) {
+                        this.darkMode = e.matches;
+                        if (this.darkMode) {
+                            document.body.classList.add('dark-mode');
+                        } else {
+                            document.body.classList.remove('dark-mode');
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
